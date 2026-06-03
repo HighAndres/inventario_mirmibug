@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mirmi Inventario — Preview</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.development.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.development.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', system-ui, sans-serif; background: #f8fafc; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState } = React;
+
+const BRAND        = "#4f46e5";
+const SIDEBAR_BG   = "#1e1b4b";
+const SIDEBAR_ACT  = "#4f46e5";
+
+const NAV = [
+  { icon: "⊞",  label: "Dashboard" },
+  { icon: "📦", label: "Productos" },
+  { icon: "🏷️", label: "Categorías" },
+  { icon: "🏭", label: "Almacenes" },
+  { icon: "↔️", label: "Movimientos" },
+  { icon: "🏢", label: "Proveedores" },
+  { icon: "🛒", label: "Órdenes Compra" },
+  { icon: "👥", label: "Clientes" },
+  { icon: "🚚", label: "Órdenes Salida" },
+  { icon: "📊", label: "Reportes" },
+];
+
+const SCREENS = ["Dashboard", "Productos", "Órdenes Compra", "Órdenes Salida", "Clientes", "Configuración"];
+
+/* ── Badge ── */
+function Badge({ color, children }) {
+  const s = {
+    green:  { background: "#d1fae5", color: "#065f46" },
+    red:    { background: "#fee2e2", color: "#dc2626" },
+    yellow: { background: "#fef9c3", color: "#a16207" },
+    blue:   { background: "#dbeafe", color: "#1d4ed8" },
+    gray:   { background: "#f1f5f9", color: "#475569" },
+    indigo: { background: "#e0e7ff", color: "#4338ca" },
+    emerald:{ background: "#d1fae5", color: "#065f46" },
+  };
+  return <span style={{ ...s[color], padding: "2px 10px", borderRadius: 20, fontSize: 10, fontWeight: 600 }}>{children}</span>;
+}
+
+/* ── KPI Card ── */
+function KPI({ label, value, sub, bg, icon }) {
+  return (
+    <div style={{ background: "#fff", borderRadius: 14, padding: "18px 20px", border: "1px solid #e2e8f0", flex: 1, minWidth: 0 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+        <div>
+          <p style={{ fontSize: 11, color: "#94a3b8", marginBottom: 6 }}>{label}</p>
+          <p style={{ fontSize: 24, fontWeight: 700, color: "#0f172a", lineHeight: 1 }}>{value}</p>
+          {sub && <p style={{ fontSize: 11, color: "#64748b", marginTop: 4 }}>{sub}</p>}
+        </div>
+        <div style={{ width: 40, height: 40, borderRadius: 12, background: bg + "22", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20 }}>{icon}</div>
+      </div>
+    </div>
+  );
+}
+
+/* ── Th helper ── */
+function Th({ children, right }) {
+  return <th style={{ padding: "9px 14px", textAlign: right ? "right" : "left", fontSize: 10, color: "#64748b", fontWeight: 600, textTransform: "uppercase", letterSpacing: ".4px", background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>{children}</th>;
+}
+function Td({ children, right, mono, bold, color }) {
+  return <td style={{ padding: "10px 14px", textAlign: right ? "right" : "left", fontFamily: mono ? "monospace" : undefined, color: color ?? "#1e293b", fontWeight: bold ? 600 : 400, fontSize: 12, borderBottom: "1px solid #f8fafc" }}>{children}</td>;
+}
+
+/* ─────────────────────────────────────────────
+   DASHBOARD
+───────────────────────────────────────────── */
+function DashboardScreen() {
+  const bars   = [42, 68, 55, 80, 63, 91, 74];
+  const months = ["Oct", "Nov", "Dic", "Ene", "Feb", "Mar", "Abr"];
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <div style={{ display: "flex", gap: 14 }}>
+        <KPI label="Total Productos"    value="1,248"    sub="+12 este mes"            bg="#4f46e5" icon="📦" />
+        <KPI label="Valor Inventario"   value="$842,340" sub="MXN · 4 almacenes"       bg="#059669" icon="💰" />
+        <KPI label="Movimientos hoy"    value="34"       sub="18 entradas · 16 salidas" bg="#f59e0b" icon="↔️" />
+        <KPI label="Stock Crítico"      value="7"        sub="productos bajo mínimo"    bg="#ef4444" icon="⚠️" />
+      </div>
+
+      <div style={{ display: "flex", gap: 14 }}>
+        {/* Bar chart */}
+        <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 14, padding: "18px 20px", flex: 2 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+            <p style={{ fontSize: 13, fontWeight: 600, color: "#1e293b" }}>Movimientos — últimos 7 meses</p>
+            <div style={{ display: "flex", gap: 12, fontSize: 11, color: "#94a3b8" }}>
+              <span><span style={{ display: "inline-block", width: 8, height: 8, borderRadius: 2, background: BRAND, marginRight: 4 }}></span>Entradas</span>
+              <span><span style={{ display: "inline-block", width: 8, height: 8, borderRadius: 2, background: "#a5b4fc", marginRight: 4 }}></span>Salidas</span>
+            </div>
+          </div>
+          <div style={{ display: "flex", alignItems: "flex-end", gap: 8, height: 100 }}>
+            {bars.map((h, i) => (
+              <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
+                <div style={{ width: "100%", display: "flex", gap: 2, alignItems: "flex-end", height: h }}>
+                  <div style={{ flex: 1, height: "100%", background: `linear-gradient(180deg, ${BRAND}, #818cf8)`, borderRadius: "4px 4px 0 0", opacity: .9 }} />
+                  <div style={{ flex: 1, height: h * .65, background: "#c7d2fe", borderRadius: "4px 4px 0 0" }} />
+                </div>
+                <span style={{ fontSize: 9, color: "#94a3b8" }}>{months[i]}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Critical stock panel */}
+        <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 14, padding: "18px 20px", flex: 1 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+            <p style={{ fontSize: 13, fontWeight: 600, color: "#1e293b" }}>⚠️ Stock Crítico</p>
+            <Badge color="red">7 productos</Badge>
+          </div>
+          {[
+            { name: 'Tornillo 1/4"',    stock: 0, u: "pz" },
+            { name: "Pintura Blanca 4L",stock: 3, u: "bote" },
+            { name: "Cable UTP Cat6",   stock: 8, u: "m" },
+            { name: "Pegamento PVC",    stock: 2, u: "pz" },
+          ].map((p, i) => (
+            <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "7px 0", borderBottom: i < 3 ? "1px solid #f1f5f9" : "none" }}>
+              <span style={{ fontSize: 11, color: "#374151", fontWeight: 500 }}>{p.name}</span>
+              <Badge color={p.stock === 0 ? "red" : "yellow"}>{p.stock === 0 ? "Sin stock" : `${p.stock} ${p.u}`}</Badge>
+            </div>
+          ))}
+          <div style={{ marginTop: 14, padding: "8px 10px", background: "#fef2f2", borderRadius: 8, fontSize: 11, color: "#b91c1c" }}>
+            📧 Alerta de stock enviada hoy a las 8:00 AM
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────────
+   PRODUCTOS
+───────────────────────────────────────────── */
+function ProductosScreen() {
+  const rows = [
+    { name: 'Tornillo Hex. 1/4"',    sku: "TRN-001", cat: "Ferretería",   stock: 0,   min: 50,  price: "$2.50",   st: "red",    label: "Sin stock" },
+    { name: "Pintura Vinílica 4L",   sku: "PNT-045", cat: "Pintura",      stock: 3,   min: 20,  price: "$185.00", st: "yellow", label: "Crítico" },
+    { name: "Cable UTP Cat6 (m)",    sku: "CAB-012", cat: "Eléctrico",    stock: 8,   min: 30,  price: "$12.00",  st: "yellow", label: "Crítico" },
+    { name: "Cemento Portland 50kg", sku: "CEM-003", cat: "Construcción", stock: 142, min: 40,  price: "$220.00", st: "green",  label: "Normal" },
+    { name: 'Válvula de Paso 1/2"',  sku: "VLV-007", cat: "Plomería",     stock: 67,  min: 10,  price: "$48.00",  st: "green",  label: "Normal" },
+    { name: "Foco LED 12W E27",      sku: "FOC-021", cat: "Eléctrico",    stock: 305, min: 50,  price: "$35.00",  st: "green",  label: "Normal" },
+    { name: "Impermeabilizante 20L", sku: "IMP-008", cat: "Pintura",      stock: 22,  min: 15,  price: "$340.00", st: "green",  label: "Normal" },
+  ];
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+        <div style={{ flex: 1, background: "#fff", border: "1px solid #e2e8f0", borderRadius: 9, padding: "8px 14px", fontSize: 12, color: "#94a3b8" }}>🔍  Buscar por nombre, SKU o categoría...</div>
+        <select style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 9, padding: "8px 12px", fontSize: 12, color: "#64748b" }}><option>Todas las categorías</option></select>
+        <select style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 9, padding: "8px 12px", fontSize: 12, color: "#64748b" }}><option>Todos los almacenes</option></select>
+        <button style={{ background: BRAND, color: "#fff", border: "none", borderRadius: 9, padding: "8px 16px", fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>+ Nuevo Producto</button>
+        <button style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 9, padding: "8px 12px", fontSize: 12, color: "#64748b", cursor: "pointer" }}>📥 Importar Excel</button>
+      </div>
+      <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 14, overflow: "hidden" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <thead><tr><Th>Producto</Th><Th>SKU</Th><Th>Categoría</Th><Th right>Stock</Th><Th right>Mínimo</Th><Th right>Precio</Th><Th>Estado</Th><Th>Acciones</Th></tr></thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={i} style={{ background: i % 2 === 0 ? "#fff" : "#fafbfc" }}>
+                <Td bold>{r.name}</Td>
+                <Td mono color={BRAND}>{r.sku}</Td>
+                <Td color="#64748b">{r.cat}</Td>
+                <Td right bold color={r.stock === 0 ? "#dc2626" : r.stock < 10 ? "#d97706" : "#1e293b"}>{r.stock}</Td>
+                <Td right color="#94a3b8">{r.min}</Td>
+                <Td right>{r.price}</Td>
+                <td style={{ padding: "10px 14px", borderBottom: "1px solid #f8fafc" }}><Badge color={r.st}>{r.label}</Badge></td>
+                <td style={{ padding: "10px 14px", borderBottom: "1px solid #f8fafc" }}>
+                  <div style={{ display: "flex", gap: 6 }}>
+                    <button style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 6, padding: "3px 8px", fontSize: 11, cursor: "pointer" }}>✏️ Editar</button>
+                    <button style={{ background: "#f0fdf4", border: "none", borderRadius: 6, padding: "3px 8px", fontSize: 11, color: "#16a34a", cursor: "pointer" }}>+ Entrada</button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 16px", borderTop: "1px solid #f1f5f9" }}>
+          <span style={{ fontSize: 12, color: "#64748b" }}>Mostrando 1–7 de 1,248 productos</span>
+          <div style={{ display: "flex", gap: 4 }}>
+            {[1,2,3,"...",62,63].map((p,i) => <button key={i} style={{ width: 28, height: 28, borderRadius: 6, border: p===1?"none":"1px solid #e2e8f0", background: p===1?BRAND:"#fff", color: p===1?"#fff":"#64748b", fontSize: 12, cursor: "pointer" }}>{p}</button>)}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────────
+   ÓRDENES COMPRA
+───────────────────────────────────────────── */
+function OrdenesCompraScreen() {
+  const orders = [
+    { folio: "OC-2024-0012", prov: "Ferretería del Norte", date: "18 Abr",  total: "$18,450", st: "confirmada", sc: "yellow" },
+    { folio: "OC-2024-0011", prov: "Pinturas Selecta",     date: "15 Abr",  total: "$6,800",  st: "recibida",   sc: "indigo" },
+    { folio: "OC-2024-0010", prov: "ElectroSupplies SA",   date: "12 Abr",  total: "$22,300", st: "enviada",    sc: "blue" },
+    { folio: "OC-2024-0009", prov: "CementosMx",           date: "10 Abr",  total: "$31,200", st: "recibida",   sc: "indigo" },
+    { folio: "OC-2024-0008", prov: "Plomería Hernández",   date: "05 Abr",  total: "$4,560",  st: "cancelada",  sc: "red" },
+    { folio: "OC-2024-0007", prov: "Ferretería del Norte", date: "01 Abr",  total: "$9,800",  st: "recibida",   sc: "indigo" },
+  ];
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <div style={{ display: "flex", gap: 10 }}>
+        <div style={{ flex: 1, background: "#fff", border: "1px solid #e2e8f0", borderRadius: 9, padding: "8px 14px", fontSize: 12, color: "#94a3b8" }}>🔍  Folio o proveedor...</div>
+        <select style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 9, padding: "8px 12px", fontSize: 12, color: "#64748b" }}><option>Todos los estados</option></select>
+        <select style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 9, padding: "8px 12px", fontSize: 12, color: "#64748b" }}><option>Todos los proveedores</option></select>
+        <button style={{ background: BRAND, color: "#fff", border: "none", borderRadius: 9, padding: "8px 16px", fontSize: 12, fontWeight: 600 }}>+ Nueva Orden</button>
+      </div>
+      <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 14, overflow: "hidden" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <thead><tr><Th>Folio</Th><Th>Proveedor</Th><Th>Fecha</Th><Th>Almacén</Th><Th right>Total</Th><Th>Estado</Th><Th>Acciones</Th></tr></thead>
+          <tbody>
+            {orders.map((o, i) => (
+              <tr key={i}>
+                <Td mono color={BRAND} bold>{o.folio}</Td>
+                <Td bold>{o.prov}</Td>
+                <Td color="#64748b">{o.date} 2024</Td>
+                <Td color="#64748b">Bodega Principal</Td>
+                <Td right bold>{o.total}</Td>
+                <td style={{ padding: "10px 14px", borderBottom: "1px solid #f8fafc" }}><Badge color={o.sc}>{o.st.charAt(0).toUpperCase()+o.st.slice(1)}</Badge></td>
+                <td style={{ padding: "10px 14px", borderBottom: "1px solid #f8fafc" }}>
+                  <div style={{ display: "flex", gap: 5 }}>
+                    <button style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 6, padding: "3px 8px", fontSize: 11 }}>📄 PDF</button>
+                    {o.st === "confirmada" && <button style={{ background: "#d1fae5", border: "none", borderRadius: 6, padding: "3px 8px", fontSize: 11, color: "#065f46" }}>✓ Recibir</button>}
+                    {o.st === "enviada"    && <button style={{ background: "#dbeafe", border: "none", borderRadius: 6, padding: "3px 8px", fontSize: 11, color: "#1d4ed8" }}>↻ Estado</button>}
+                    {o.st === "borrador"   && <button style={{ background: "#fef3c7", border: "none", borderRadius: 6, padding: "3px 8px", fontSize: 11, color: "#92400e" }}>✏️</button>}
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────────
+   ÓRDENES SALIDA
+───────────────────────────────────────────── */
+function OrdenesSalidaScreen() {
+  const orders = [
+    { folio: "OS-2024-0008", cli: "Constructora Garza",    date: "19 Abr", total: "$42,800", st: "confirmada", sc: "yellow" },
+    { folio: "OS-2024-0007", cli: "Ferretería El Martillo",date: "17 Abr", total: "$8,250",  st: "despachada", sc: "indigo" },
+    { folio: "OS-2024-0006", cli: "Obras y Servicios MX",  date: "15 Abr", total: "$19,600", st: "despachada", sc: "indigo" },
+    { folio: "OS-2024-0005", cli: "Electro Instalaciones", date: "12 Abr", total: "$11,300", st: "borrador",   sc: "gray" },
+    { folio: "OS-2024-0004", cli: "Constructora Garza",    date: "10 Abr", total: "$55,000", st: "despachada", sc: "indigo" },
+    { folio: "OS-2024-0003", cli: "Plomería Express",      date: "05 Abr", total: "$3,400",  st: "cancelada",  sc: "red" },
+  ];
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <div style={{ display: "flex", gap: 10 }}>
+        <div style={{ flex: 1, background: "#fff", border: "1px solid #e2e8f0", borderRadius: 9, padding: "8px 14px", fontSize: 12, color: "#94a3b8" }}>🔍  Folio o cliente...</div>
+        <select style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 9, padding: "8px 12px", fontSize: 12, color: "#64748b" }}><option>Todos los estados</option></select>
+        <select style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 9, padding: "8px 12px", fontSize: 12, color: "#64748b" }}><option>Todos los clientes</option></select>
+        <button style={{ background: "#059669", color: "#fff", border: "none", borderRadius: 9, padding: "8px 16px", fontSize: 12, fontWeight: 600 }}>+ Nueva Orden</button>
+      </div>
+      <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 14, overflow: "hidden" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <thead><tr><Th>Folio</Th><Th>Cliente</Th><Th>Fecha</Th><Th>Almacén</Th><Th right>Total</Th><Th>Estado</Th><Th>Acciones</Th></tr></thead>
+          <tbody>
+            {orders.map((o, i) => (
+              <tr key={i}>
+                <Td mono color="#059669" bold>{o.folio}</Td>
+                <Td bold>{o.cli}</Td>
+                <Td color="#64748b">{o.date} 2024</Td>
+                <Td color="#64748b">Bodega Principal</Td>
+                <Td right bold>{o.total}</Td>
+                <td style={{ padding: "10px 14px", borderBottom: "1px solid #f8fafc" }}><Badge color={o.sc}>{o.st.charAt(0).toUpperCase()+o.st.slice(1)}</Badge></td>
+                <td style={{ padding: "10px 14px", borderBottom: "1px solid #f8fafc" }}>
+                  <div style={{ display: "flex", gap: 5 }}>
+                    <button style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 6, padding: "3px 8px", fontSize: 11 }}>📄 Remisión</button>
+                    {o.st === "confirmada" && <button style={{ background: "#d1fae5", border: "none", borderRadius: 6, padding: "3px 8px", fontSize: 11, color: "#065f46" }}>🚚 Despachar</button>}
+                    {o.st === "borrador"   && <button style={{ background: "#fef3c7", border: "none", borderRadius: 6, padding: "3px 8px", fontSize: 11, color: "#92400e" }}>✓ Confirmar</button>}
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────────
+   CLIENTES
+───────────────────────────────────────────── */
+function ClientesScreen() {
+  const clients = [
+    { name: "Constructora Garza",     code: "CLI-0001", contact: "Ing. R. Garza", email: "compras@garza.mx",     orders: 14, credit: "30d · $50,000",  active: true },
+    { name: "Ferretería El Martillo", code: "CLI-0002", contact: "Pedro López",   email: "pedidos@martillo.com", orders: 8,  credit: "15d · $20,000",  active: true },
+    { name: "Obras y Servicios MX",   code: "CLI-0003", contact: "Arq. Ruiz",     email: "ruiz@obrasm.com",      orders: 22, credit: "45d · $100,000", active: true },
+    { name: "Plomería Express",       code: "CLI-0004", contact: "J. Martínez",   email: "jm@plomex.com",         orders: 3,  credit: "0d",             active: false },
+    { name: "Electro Instalaciones",  code: "CLI-0005", contact: "R. Torres",     email: "rt@electro.mx",         orders: 11, credit: "30d · $35,000",  active: true },
+    { name: "Acabados Modernos SA",   code: "CLI-0006", contact: "Diana Peña",    email: "dp@acabados.mx",         orders: 6,  credit: "20d · $15,000",  active: true },
+  ];
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <div style={{ display: "flex", gap: 10 }}>
+        <div style={{ flex: 1, background: "#fff", border: "1px solid #e2e8f0", borderRadius: 9, padding: "8px 14px", fontSize: 12, color: "#94a3b8" }}>🔍  Buscar por nombre, código o email...</div>
+        <button style={{ background: BRAND, color: "#fff", border: "none", borderRadius: 9, padding: "8px 16px", fontSize: 12, fontWeight: 600 }}>+ Nuevo Cliente</button>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>
+        {clients.map((c, i) => (
+          <div key={i} style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 14, padding: 16, opacity: c.active ? 1 : .6 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 }}>
+              <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+                <div style={{ width: 42, height: 42, borderRadius: 12, background: "#ecfdf5", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20 }}>👥</div>
+                <div>
+                  <p style={{ fontWeight: 700, fontSize: 13, color: "#1e293b", marginBottom: 2 }}>{c.name}</p>
+                  <p style={{ fontSize: 10, color: BRAND, fontFamily: "monospace" }}>{c.code}</p>
+                </div>
+              </div>
+              <div style={{ display: "flex", gap: 2 }}>
+                <button style={{ background: "none", border: "none", fontSize: 15, cursor: "pointer", padding: "2px 4px", borderRadius: 6 }}>✏️</button>
+                <button style={{ background: "none", border: "none", fontSize: 15, cursor: "pointer", padding: "2px 4px", borderRadius: 6 }}>🗑️</button>
+              </div>
+            </div>
+            <div style={{ fontSize: 11.5, color: "#64748b", display: "flex", flexDirection: "column", gap: 4 }}>
+              <div>👤 {c.contact}</div>
+              <div>✉️ {c.email}</div>
+            </div>
+            <div style={{ marginTop: 12, paddingTop: 10, borderTop: "1px solid #f1f5f9", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span style={{ fontSize: 11, color: "#64748b" }}>{c.orders} órdenes</span>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <span style={{ fontSize: 10, color: "#94a3b8" }}>{c.credit}</span>
+                <Badge color={c.active ? "green" : "gray"}>{c.active ? "Activo" : "Inactivo"}</Badge>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────────
+   CONFIGURACIÓN
+───────────────────────────────────────────── */
+function ConfigScreen() {
+  const [tab, setTab] = useState(0);
+  const tabs = ["Perfil del cliente", "Apariencia", "Alertas de Stock"];
+  const presets = [
+    { name: "Mirmibug",  bg: "#1e1b4b", ac: "#4f46e5" },
+    { name: "Azul",      bg: "#1e3a5f", ac: "#2563eb" },
+    { name: "Esmeralda", bg: "#064e3b", ac: "#059669" },
+    { name: "Ámbar",     bg: "#1c1a10", ac: "#d97706" },
+    { name: "Rosa",      bg: "#3b0764", ac: "#db2777" },
+    { name: "Pizarra",   bg: "#0f172a", ac: "#475569" },
+  ];
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 14, maxWidth: 680 }}>
+      <div style={{ display: "flex", gap: 4, background: "#f1f5f9", padding: 4, borderRadius: 12, width: "fit-content" }}>
+        {tabs.map((t, i) => (
+          <button key={t} onClick={() => setTab(i)} style={{ padding: "7px 16px", borderRadius: 8, fontSize: 12, fontWeight: 500, border: "none", cursor: "pointer", background: tab === i ? "#fff" : "transparent", color: tab === i ? BRAND : "#64748b", boxShadow: tab === i ? "0 1px 4px #0001" : "none" }}>{t}</button>
+        ))}
+      </div>
+
+      {tab === 0 && (
+        <>
+          <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 14, padding: 20 }}>
+            <p style={{ fontSize: 13, fontWeight: 600, color: "#1e293b", marginBottom: 16 }}>🏢 Datos del cliente</p>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+              <div style={{ gridColumn: "1 / -1" }}>
+                <label style={{ fontSize: 11, color: "#64748b", display: "block", marginBottom: 5 }}>Nombre de la empresa / sistema</label>
+                <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 8, padding: "9px 12px", fontSize: 12, color: "#1e293b" }}>Constructora Garza SA de CV</div>
+                <p style={{ fontSize: 10, color: "#94a3b8", marginTop: 4 }}>Se muestra en el sidebar reemplazando "Mirmi Inventario"</p>
+              </div>
+              <div>
+                <label style={{ fontSize: 11, color: "#64748b", display: "block", marginBottom: 5 }}>País</label>
+                <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 8, padding: "9px 12px", fontSize: 12, color: "#1e293b" }}>México</div>
+              </div>
+              <div>
+                <label style={{ fontSize: 11, color: "#64748b", display: "block", marginBottom: 5 }}>Moneda por defecto</label>
+                <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 8, padding: "9px 12px", fontSize: 12, color: "#1e293b" }}>MXN ▾</div>
+              </div>
+            </div>
+          </div>
+          <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 14, padding: 20 }}>
+            <p style={{ fontSize: 13, fontWeight: 600, color: "#1e293b", marginBottom: 4 }}>📦 Tipo de operación</p>
+            <p style={{ fontSize: 11, color: "#94a3b8", marginBottom: 14 }}>Define el giro — sirve para configurar categorías y atributos personalizados</p>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+              {[
+                { v: "general",       l: "General / Genérico",        ex: "Productos, almacenes, movimientos", active: false },
+                { v: "construction",  l: "Construcción / Materiales",  ex: "Materiales, obras, herramientas",  active: true },
+                { v: "retail",        l: "Comercio / Retail",          ex: "Artículos, tiendas, ventas",       active: false },
+                { v: "manufacturing", l: "Manufactura / Producción",   ex: "Materias primas, componentes",     active: false },
+              ].map(ind => (
+                <div key={ind.v} style={{ padding: "12px 14px", borderRadius: 12, border: `2px solid ${ind.active ? BRAND : "#e2e8f0"}`, background: ind.active ? "#eef2ff" : "#fff" }}>
+                  <p style={{ fontSize: 12, fontWeight: 600, color: ind.active ? "#4338ca" : "#374151" }}>{ind.l}</p>
+                  <p style={{ fontSize: 10, color: "#94a3b8", marginTop: 3 }}>{ind.ex}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, padding: 14, display: "flex", gap: 12 }}>
+            <div style={{ width: 28, height: 28, borderRadius: 8, background: BRAND, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, fontSize: 14 }}>📦</div>
+            <div>
+              <p style={{ fontSize: 12, fontWeight: 600, color: "#374151" }}>Marca Mirmibug</p>
+              <p style={{ fontSize: 11, color: "#64748b", marginTop: 3 }}>El software siempre muestra "by Mirmibug" como atribución. El nombre y logo del cliente son la identidad principal en el sidebar.</p>
+            </div>
+          </div>
+          <button style={{ width: "fit-content", background: BRAND, color: "#fff", border: "none", borderRadius: 8, padding: "9px 22px", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>Guardar perfil</button>
+        </>
+      )}
+
+      {tab === 1 && (
+        <>
+          <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 14, padding: 20 }}>
+            <p style={{ fontSize: 13, fontWeight: 600, color: "#1e293b", marginBottom: 14 }}>🎨 Temas predefinidos</p>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 12 }}>
+              {presets.map((p, i) => (
+                <div key={i} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, cursor: "pointer" }}>
+                  <div style={{ width: "100%", height: 40, borderRadius: 10, background: `linear-gradient(135deg, ${p.bg} 50%, ${p.ac} 50%)`, border: i === 0 ? `2px solid ${p.ac}` : "2px solid transparent" }} />
+                  <span style={{ fontSize: 10, color: "#64748b" }}>{p.name}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 14, padding: 20 }}>
+            <p style={{ fontSize: 13, fontWeight: 600, color: "#1e293b", marginBottom: 14 }}>🖌️ Color personalizado</p>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 14 }}>
+              {[["Color de marca","#4f46e5"],["Fondo del sidebar","#1e1b4b"],["Color activo","#4f46e5"]].map(([label, val], i) => (
+                <div key={i}>
+                  <label style={{ fontSize: 11, color: "#64748b", display: "block", marginBottom: 6 }}>{label}</label>
+                  <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                    <div style={{ width: 36, height: 36, borderRadius: 8, background: val, border: "2px solid #e2e8f0", cursor: "pointer", flexShrink: 0 }} />
+                    <div style={{ flex: 1, background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 8, padding: "8px 10px", fontSize: 11, fontFamily: "monospace", color: "#374151" }}>{val}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            {/* Palette strip */}
+            <div style={{ marginTop: 16 }}>
+              <p style={{ fontSize: 11, color: "#64748b", marginBottom: 8 }}>Paleta generada automáticamente</p>
+              <div style={{ display: "flex", borderRadius: 8, overflow: "hidden", height: 28 }}>
+                {["#eef2ff","#e0e7ff","#c7d2fe","#a5b4fc","#818cf8","#6366f1","#4f46e5","#4338ca","#3730a3","#312e81"].map((c,i) => (
+                  <div key={i} style={{ flex: 1, background: c }} title={c} />
+                ))}
+              </div>
+            </div>
+          </div>
+          {/* Mini preview */}
+          <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 14, padding: 20 }}>
+            <p style={{ fontSize: 13, fontWeight: 600, color: "#1e293b", marginBottom: 14 }}>Vista previa del sidebar</p>
+            <div style={{ borderRadius: 12, overflow: "hidden", border: "1px solid #e2e8f0", display: "flex", height: 140 }}>
+              <div style={{ width: 130, background: SIDEBAR_BG, padding: 8, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+                <div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 4px 10px 4px", borderBottom: "1px solid #ffffff15", marginBottom: 6 }}>
+                    <div style={{ width: 26, height: 26, borderRadius: 8, background: SIDEBAR_ACT, flexShrink: 0 }}></div>
+                    <div>
+                      <div style={{ width: 50, height: 7, background: "#fff", borderRadius: 3, marginBottom: 3 }}></div>
+                      <div style={{ width: 30, height: 5, background: "#a5b4fc", borderRadius: 3 }}></div>
+                    </div>
+                  </div>
+                  {[1,2,3,4].map(i => (
+                    <div key={i} style={{ height: 22, borderRadius: 6, marginBottom: 3, padding: "0 6px", display: "flex", alignItems: "center", background: i === 1 ? SIDEBAR_ACT : "transparent" }}>
+                      <div style={{ width: i === 1 ? 56 : 40+i*5, height: 5, background: i === 1 ? "#fff" : "#a5b4fc60", borderRadius: 3 }}></div>
+                    </div>
+                  ))}
+                </div>
+                <div style={{ fontSize: 9, color: "#a5b4fc60", textAlign: "center" }}>by Mirmibug</div>
+              </div>
+              <div style={{ flex: 1, background: "#f8fafc", padding: 12 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+                  <div style={{ width: 80, height: 7, background: "#e2e8f0", borderRadius: 3 }}></div>
+                  <div style={{ width: 60, height: 22, borderRadius: 6, background: BRAND }}></div>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
+                  {[1,2,3].map(i => <div key={i} style={{ background: "#fff", borderRadius: 8, height: 54, border: "1px solid #e2e8f0", padding: 8 }}><div style={{ width: "80%", height: 5, background: "#c7d2fe", borderRadius: 3, marginBottom: 5 }}></div><div style={{ width: "60%", height: 5, background: "#e0e7ff", borderRadius: 3 }}></div></div>)}
+                </div>
+              </div>
+            </div>
+          </div>
+          <div style={{ display: "flex", gap: 10 }}>
+            <button style={{ background: BRAND, color: "#fff", border: "none", borderRadius: 8, padding: "9px 22px", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>Guardar apariencia</button>
+            <button style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 8, padding: "9px 22px", fontSize: 13, color: "#64748b", cursor: "pointer" }}>↩ Restaurar</button>
+          </div>
+        </>
+      )}
+
+      {tab === 2 && (
+        <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 14, padding: 20 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+            <div>
+              <p style={{ fontSize: 13, fontWeight: 600, color: "#1e293b" }}>Productos en stock crítico ahora</p>
+              <p style={{ fontSize: 11, color: "#94a3b8", marginTop: 2 }}>Stock actual ≤ stock mínimo configurado</p>
+            </div>
+            <Badge color="red">⚠️ 7 críticos</Badge>
+          </div>
+          <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <thead><tr><Th>Producto</Th><Th>Categoría</Th><Th right>Stock actual</Th><Th right>Mínimo</Th><Th>Estado</Th></tr></thead>
+            <tbody>
+              {[
+                { n: 'Tornillo Hex. 1/4"', cat: "Ferretería",  s: 0,  m: 50, col: "red",    l: "Sin stock" },
+                { n: "Pintura Blanca 4L",  cat: "Pintura",     s: 3,  m: 20, col: "yellow", l: "Crítico" },
+                { n: "Cable UTP Cat6",     cat: "Eléctrico",   s: 8,  m: 30, col: "yellow", l: "Crítico" },
+                { n: "Pegamento PVC 250g", cat: "Plomería",    s: 2,  m: 15, col: "red",    l: "Sin stock" },
+              ].map((r, i) => (
+                <tr key={i}>
+                  <Td bold>{r.n}</Td>
+                  <Td color="#64748b">{r.cat}</Td>
+                  <Td right bold color={r.s === 0 ? "#dc2626" : "#d97706"}>{r.s}</Td>
+                  <Td right color="#94a3b8">{r.m}</Td>
+                  <td style={{ padding: "10px 14px", borderBottom: "1px solid #f8fafc" }}><Badge color={r.col}>{r.l}</Badge></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div style={{ marginTop: 16, padding: "14px 16px", background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 10, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div>
+              <p style={{ fontSize: 12, fontWeight: 600, color: "#166534" }}>📧 Alerta enviada hoy a las 8:00 AM</p>
+              <p style={{ fontSize: 11, color: "#4ade80", marginTop: 2 }}>Las alertas se envían automáticamente cada día a los administradores activos</p>
+            </div>
+            <button style={{ background: "#16a34a", color: "#fff", border: "none", borderRadius: 8, padding: "8px 16px", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>Enviar ahora</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────────
+   APP
+───────────────────────────────────────────── */
+const SCREEN_MAP = {
+  "Dashboard":       <DashboardScreen />,
+  "Productos":       <ProductosScreen />,
+  "Órdenes Compra":  <OrdenesCompraScreen />,
+  "Órdenes Salida":  <OrdenesSalidaScreen />,
+  "Clientes":        <ClientesScreen />,
+  "Configuración":   <ConfigScreen />,
+};
+
+const PAGE_TITLES = {
+  "Dashboard":      "Dashboard",
+  "Productos":      "Productos",
+  "Órdenes Compra": "Órdenes de Compra",
+  "Órdenes Salida": "Órdenes de Salida",
+  "Clientes":       "Clientes",
+  "Configuración":  "Configuración",
+};
+
+function App() {
+  const [active, setActive] = useState("Dashboard");
+
+  return (
+    <div style={{ display: "flex", height: "100vh", fontFamily: "'Inter', system-ui, sans-serif", background: "#f8fafc", overflow: "hidden" }}>
+
+      {/* ── SIDEBAR ── */}
+      <aside style={{ width: 225, background: SIDEBAR_BG, display: "flex", flexDirection: "column", flexShrink: 0 }}>
+        {/* Brand */}
+        <div style={{ padding: "16px 14px", borderBottom: "1px solid #ffffff15", display: "flex", alignItems: "center", gap: 10 }}>
+          <div style={{ width: 36, height: 36, borderRadius: 10, background: SIDEBAR_ACT, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 17, flexShrink: 0 }}>📦</div>
+          <div style={{ minWidth: 0 }}>
+            <p style={{ color: "#fff", fontWeight: 700, fontSize: 14, lineHeight: 1.2 }}>Constructora</p>
+            <p style={{ color: "rgba(165,180,252,.6)", fontSize: 10 }}>by Mirmibug</p>
+          </div>
+        </div>
+        {/* Nav */}
+        <nav style={{ flex: 1, padding: "10px 8px", display: "flex", flexDirection: "column", gap: 1, overflowY: "auto" }}>
+          {NAV.map(({ icon, label }) => {
+            const key = label === "Órdenes Compra" ? "Órdenes Compra"
+                      : label === "Órdenes Salida"  ? "Órdenes Salida"
+                      : label;
+            const isAct = active === key;
+            return (
+              <div key={label} onClick={() => setActive(key)}
+                style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 10px", borderRadius: 8,
+                  background: isAct ? SIDEBAR_ACT : "transparent",
+                  color: isAct ? "#fff" : "#a5b4fc", fontSize: 12.5, fontWeight: 500, cursor: "pointer" }}>
+                <span style={{ fontSize: 15, width: 20, textAlign: "center" }}>{icon}</span>
+                <span>{label}</span>
+              </div>
+            );
+          })}
+        </nav>
+        {/* Footer */}
+        <div style={{ borderTop: "1px solid #ffffff15", padding: "8px 8px 12px" }}>
+          <div onClick={() => setActive("Configuración")}
+            style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 10px", borderRadius: 8,
+              background: active === "Configuración" ? SIDEBAR_ACT : "transparent",
+              color: active === "Configuración" ? "#fff" : "#a5b4fc", fontSize: 12.5, cursor: "pointer" }}>
+            <span style={{ fontSize: 15 }}>⚙️</span> Configuración
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 10px", borderRadius: 8, background: "#ffffff08", marginTop: 4 }}>
+            <div style={{ width: 28, height: 28, borderRadius: "50%", background: SIDEBAR_ACT, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: 12, fontWeight: 700, flexShrink: 0 }}>A</div>
+            <div style={{ minWidth: 0 }}>
+              <p style={{ color: "#fff", fontSize: 12, fontWeight: 500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>Admin</p>
+              <p style={{ color: "#a5b4fc", fontSize: 10 }}>Superadmin</p>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      {/* ── MAIN ── */}
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+        {/* Header */}
+        <header style={{ background: "#fff", borderBottom: "1px solid #e2e8f0", padding: "0 24px", height: 54, display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
+          <h1 style={{ fontSize: 15, fontWeight: 600, color: "#0f172a" }}>{PAGE_TITLES[active] ?? active}</h1>
+          <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+            <button style={{ width: 32, height: 32, borderRadius: "50%", background: "#f1f5f9", border: "none", fontSize: 15, cursor: "pointer" }}>🔔</button>
+            <div style={{ width: 32, height: 32, borderRadius: "50%", background: BRAND, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: 13, fontWeight: 700 }}>A</div>
+          </div>
+        </header>
+
+        {/* Screen tabs */}
+        <div style={{ background: "#fff", borderBottom: "1px solid #e2e8f0", padding: "0 24px", display: "flex", flexShrink: 0 }}>
+          {SCREENS.map(s => (
+            <button key={s} onClick={() => setActive(s)} style={{
+              padding: "9px 18px", fontSize: 12.5, fontWeight: 500, border: "none", background: "none", cursor: "pointer",
+              color: active === s ? BRAND : "#64748b",
+              borderBottom: active === s ? `2px solid ${BRAND}` : "2px solid transparent",
+            }}>{s}</button>
+          ))}
+        </div>
+
+        {/* Content */}
+        <main style={{ flex: 1, overflowY: "auto", padding: 20 }}>
+          {SCREEN_MAP[active] ?? <p style={{ color: "#94a3b8", textAlign: "center", marginTop: 60 }}>Vista: {active}</p>}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>

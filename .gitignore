@@ -1,0 +1,33 @@
+# Laravel backend
+inventario-backend/.env
+inventario-backend/.env.backup
+inventario-backend/vendor/
+inventario-backend/node_modules/
+inventario-backend/storage/logs/*.log
+inventario-backend/storage/app/public/
+inventario-backend/bootstrap/cache/*.php
+inventario-backend/.phpunit.result.cache
+inventario-backend/Homestead.json
+inventario-backend/Homestead.yaml
+inventario-backend/auth.json
+
+# React/Vite frontend
+inventario-frontend/node_modules/
+inventario-frontend/dist/
+inventario-frontend/.env
+inventario-frontend/.env.local
+inventario-frontend/.env.production
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDEs
+.vscode/
+.idea/
+*.suo
+*.user
+
+# Claude Code
+.claude/settings.local.json

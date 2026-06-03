@@ -1,0 +1,75 @@
+/* =====================================================
+   TEMA MIRMIBUG — Sistema de Variables
+   Para cambiar el tema de un cliente, solo modifica
+   los valores de este bloque :root
+   ===================================================== */
+
+:root {
+  /* Color de marca — por defecto Mirmibug (morado/índigo) */
+  --color-brand-50:  #eef2ff;
+  --color-brand-100: #e0e7ff;
+  --color-brand-200: #c7d2fe;
+  --color-brand-300: #a5b4fc;
+  --color-brand-400: #818cf8;
+  --color-brand-500: #6366f1;
+  --color-brand-600: #4f46e5;
+  --color-brand-700: #4338ca;
+  --color-brand-800: #3730a3;
+  --color-brand-900: #312e81;
+
+  /* Sidebar */
+  --sidebar-bg: #1e1b4b;
+  --sidebar-text: #c7d2fe;
+  --sidebar-active: #4f46e5;
+  --sidebar-hover: #312e81;
+
+  /* Superficie */
+  --surface-bg: #f8fafc;
+  --surface-card: #ffffff;
+  --surface-border: #e2e8f0;
+
+  /* Texto */
+  --text-primary: #0f172a;
+  --text-secondary: #64748b;
+  --text-muted: #94a3b8;
+
+  /* Estado */
+  --color-success: #10b981;
+  --color-warning: #f59e0b;
+  --color-danger: #ef4444;
+  --color-info: #3b82f6;
+
+  /* Nombre del sistema (configurable por cliente) */
+  --app-name: "Mirmi Inventario";
+}
+
+/* =====================================================
+   EJEMPLO: Tema cliente "Azul Corporativo"
+   Descomenta y ajusta para cada cliente
+
+   [data-theme="cliente-ejemplo"] {
+     --color-brand-500: #2563eb;
+     --color-brand-600: #1d4ed8;
+     --sidebar-bg:     #1e3a5f;
+     --sidebar-active: #2563eb;
+   }
+   ===================================================== */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background-color: var(--surface-bg);
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #f1f5f9; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
